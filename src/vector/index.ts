@@ -28,9 +28,16 @@ const REVERSE_METRIC_MAPPING: Record<string, 'cosine' | 'euclidean' | 'dotproduc
 };
 
 const PROTO_PACKAGE = 'mastra';
-const TYPE_ID = 2000000;
 const VECTOR_FIELD = 'embedding';
 const METADATA_FIELD = 'metadata_json';
+
+function typeIdForIndex(indexName: string): number {
+  let hash = 2000000;
+  for (let i = 0; i < indexName.length; i++) {
+    hash = ((hash << 5) - hash + indexName.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash) + 2000000;
+}
 
 export interface InfinispanVectorConfig {
   id: string;
@@ -127,7 +134,7 @@ export class InfinispanVector extends MastraVector {
     return `syntax = "proto3";
 package ${PROTO_PACKAGE};
 /**
- * @TypeId(${TYPE_ID})
+ * @TypeId(${typeIdForIndex(indexName)})
  * @Indexed
  */
 message ${this.protoMessageName(indexName)} {
@@ -233,7 +240,7 @@ message ${this.protoMessageName(indexName)} {
 
     // Get count via query
     const { root, MessageType } = this.buildProtobufRoot(indexName, recovered.dimension, recovered.metric);
-    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), TYPE_ID);
+    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), typeIdForIndex(indexName));
     try {
       const count = await client.size();
       return {
@@ -279,7 +286,7 @@ message ${this.protoMessageName(indexName)} {
     const vectorIds = ids || vectors.map(() => crypto.randomUUID());
 
     const { root, MessageType } = this.buildProtobufRoot(indexName, meta.dimension, meta.metric);
-    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), TYPE_ID);
+    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), typeIdForIndex(indexName));
 
     try {
       for (let i = 0; i < vectors.length; i++) {
@@ -309,7 +316,7 @@ message ${this.protoMessageName(indexName)} {
 
     const meta = await this.ensureIndexMeta(indexName);
     const { root, MessageType } = this.buildProtobufRoot(indexName, meta.dimension, meta.metric);
-    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), TYPE_ID);
+    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), typeIdForIndex(indexName));
 
     try {
       const entityName = `${PROTO_PACKAGE}.${this.protoMessageName(indexName)}`;
@@ -360,7 +367,7 @@ message ${this.protoMessageName(indexName)} {
     if (id) {
       const meta = await this.ensureIndexMeta(indexName);
       const { root, MessageType } = this.buildProtobufRoot(indexName, meta.dimension, meta.metric);
-      const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), TYPE_ID);
+      const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), typeIdForIndex(indexName));
 
       try {
         const existing = await client.get(id);
@@ -382,7 +389,7 @@ message ${this.protoMessageName(indexName)} {
       // Query matching entries, then update each
       const meta = await this.ensureIndexMeta(indexName);
       const { root, MessageType } = this.buildProtobufRoot(indexName, meta.dimension, meta.metric);
-      const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), TYPE_ID);
+      const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), typeIdForIndex(indexName));
 
       try {
         const entityName = `${PROTO_PACKAGE}.${this.protoMessageName(indexName)}`;
@@ -414,7 +421,7 @@ message ${this.protoMessageName(indexName)} {
   async deleteVector({ indexName, id }: DeleteVectorParams): Promise<void> {
     const meta = await this.ensureIndexMeta(indexName);
     const { root } = this.buildProtobufRoot(indexName, meta.dimension, meta.metric);
-    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), TYPE_ID);
+    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), typeIdForIndex(indexName));
 
     try {
       await client.remove(id);
@@ -433,7 +440,7 @@ message ${this.protoMessageName(indexName)} {
 
     const meta = await this.ensureIndexMeta(indexName);
     const { root } = this.buildProtobufRoot(indexName, meta.dimension, meta.metric);
-    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), TYPE_ID);
+    const client = await this.connectCache(indexName, root, this.fullTypeName(indexName), typeIdForIndex(indexName));
 
     try {
       if (ids) {

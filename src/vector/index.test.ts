@@ -375,4 +375,65 @@ describe('InfinispanVector', () => {
       await expect(vector.deleteIndex({ indexName: 'does_not_exist' })).resolves.not.toThrow();
     });
   });
+
+  describe('multiple indexes', () => {
+    const INDEX_A = 'test_multi_a';
+    const INDEX_B = 'test_multi_b';
+
+    afterEach(async () => {
+      try {
+        await vector.deleteIndex({ indexName: INDEX_A });
+      } catch {
+        // may not exist
+      }
+      try {
+        await vector.deleteIndex({ indexName: INDEX_B });
+      } catch {
+        // may not exist
+      }
+    });
+
+    it('creates two indexes with different names without type id conflicts', async () => {
+      await vector.createIndex({ indexName: INDEX_A, dimension: DIMENSION, metric: 'cosine' });
+      await vector.createIndex({ indexName: INDEX_B, dimension: DIMENSION, metric: 'cosine' });
+
+      await vector.upsert({
+        indexName: INDEX_A,
+        vectors: [[0.9, 0.1, 0.1]],
+        metadata: [{ source: 'a' }],
+        ids: ['a1']
+      });
+      await vector.upsert({
+        indexName: INDEX_B,
+        vectors: [[0.1, 0.9, 0.1]],
+        metadata: [{ source: 'b' }],
+        ids: ['b1']
+      });
+
+      const resultsA = await vector.query({ indexName: INDEX_A, queryVector: [0.9, 0.1, 0.1], topK: 1 });
+      const resultsB = await vector.query({ indexName: INDEX_B, queryVector: [0.1, 0.9, 0.1], topK: 1 });
+
+      expect(resultsA[0]!.id).toBe('a1');
+      expect(resultsA[0]!.metadata).toEqual({ source: 'a' });
+      expect(resultsB[0]!.id).toBe('b1');
+      expect(resultsB[0]!.metadata).toEqual({ source: 'b' });
+    });
+
+    it('indexes are independent — data in one does not appear in the other', async () => {
+      await vector.createIndex({ indexName: INDEX_A, dimension: DIMENSION, metric: 'cosine' });
+      await vector.createIndex({ indexName: INDEX_B, dimension: DIMENSION, metric: 'cosine' });
+
+      await vector.upsert({
+        indexName: INDEX_A,
+        vectors: [[0.5, 0.5, 0.5]],
+        ids: ['only-in-a']
+      });
+
+      const statsA = await vector.describeIndex({ indexName: INDEX_A });
+      const statsB = await vector.describeIndex({ indexName: INDEX_B });
+
+      expect(statsA.count).toBe(1);
+      expect(statsB.count).toBe(0);
+    });
+  });
 });

@@ -1,6 +1,6 @@
 {
   "name": "infinispan-mastra",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Infinispan vector store provider for Mastra",
   "license": "Apache-2.0",
   "type": "module",

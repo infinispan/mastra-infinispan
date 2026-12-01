@@ -12,8 +12,8 @@ import type {
   UpsertVectorParams
 } from '@mastra/core/vector';
 
-import * as ispn from 'infinispan';
-import * as protobuf from 'protobufjs';
+import ispn from 'infinispan';
+import protobuf from 'protobufjs';
 
 const METRIC_MAPPING: Record<string, string> = {
   cosine: 'COSINE',

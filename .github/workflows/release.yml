@@ -55,6 +55,8 @@ jobs:
 
       - name: Set version
         run: |
+          git add -A
+          git diff --cached --quiet || git commit -m "Update lock file"
           CURRENT=$(node -p "require('./package.json').version")
           if [ "$CURRENT" != "${{ github.event.inputs.version }}" ]; then
             npm version ${{ github.event.inputs.version }} -m "Release %s"

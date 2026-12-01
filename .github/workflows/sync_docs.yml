@@ -1,0 +1,75 @@
+name: Synchronize docs to the website
+
+on:
+  push:
+    branches:
+      - 'main'
+    paths:
+      - 'documentation/**'
+      - 'src/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+
+    - name: Install dependencies
+      run: npm install
+
+    - name: Build package
+      run: npm run build
+
+    - name: Install asciidoctor
+      run: sudo gem install asciidoctor 'asciidoctor-tabs:1.0.0.beta.6' --no-document
+
+    - name: Generate user docs
+      run: npm run docs:user
+
+    - name: Generate API docs
+      run: npm run docs:api
+
+    - name: Clone infinispan.github.io
+      uses: actions/checkout@v4
+      with:
+        repository: infinispan/infinispan.github.io
+        ref: master
+        path: infinispan.github.io
+        token: ${{ secrets.API_TOKEN_GITHUB }}
+
+    - name: Copy docs to website
+      run: |
+        mkdir -p infinispan.github.io/docs/mastra/stable
+        mkdir -p infinispan.github.io/docs/mastra/main
+        cp -r out/* infinispan.github.io/docs/mastra/stable/
+        cp -r out/* infinispan.github.io/docs/mastra/main/
+
+    - name: Commit files
+      run: |
+        cd infinispan.github.io
+        git config --global user.email "infinispan@infinispan.org"
+        git config --global user.name "Infinispan"
+        git add . --all
+        git diff --cached --quiet && echo "No changes" && exit 0
+        git commit -m "Synchronized Mastra docs from ${{ github.ref }}"
+
+    - name: Push to the community site
+      uses: cpina/github-action-push-to-another-repository@main
+      env:
+        API_TOKEN_GITHUB: ${{ secrets.API_TOKEN_GITHUB }}
+      with:
+        source-directory: 'infinispan.github.io'
+        destination-github-username: 'infinispan'
+        destination-repository-name: 'infinispan.github.io'
+        user-email: infinispan@infinispan.org
+        target-branch: master

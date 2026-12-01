@@ -28,7 +28,7 @@
     "lint": "tsc --noEmit",
     "format": "prettier --write \"src/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
-    "docs:user": "node scripts/gen-asciidoc.js",
+    "docs:user": "node scripts/gen-asciidoc.cjs",
     "docs:api": "typedoc --out out/apidocs src/index.ts",
     "prepare": "husky"
   },
